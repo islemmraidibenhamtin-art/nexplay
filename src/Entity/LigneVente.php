@@ -25,7 +25,7 @@ class LigneVente
     private string $prixUnitaire = '0.00';
 
     #[ORM\ManyToOne(inversedBy: 'lignesVente')]
-    #[ORM\JoinColumn(nullable: true, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private ?Vente $vente = null;
 
     #[ORM\ManyToOne(targetEntity: ProduitConsommable::class)]
@@ -64,7 +64,7 @@ class LigneVente
         return $this->vente;
     }
 
-    public function setVente(?Vente $vente): static
+    public function setVente(Vente $vente): static
     {
         $this->vente = $vente;
         return $this;
@@ -75,7 +75,7 @@ class LigneVente
         return $this->produit;
     }
 
-    public function setProduit(?ProduitConsommable $produit): static
+    public function setProduit(ProduitConsommable $produit): static
     {
         $this->produit = $produit;
         return $this;

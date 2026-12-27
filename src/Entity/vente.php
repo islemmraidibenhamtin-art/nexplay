@@ -63,6 +63,7 @@ class Vente
     public function setDateVente(\DateTimeImmutable $dateVente): static
     {
         $this->dateVente = $dateVente;
+
         return $this;
     }
 
@@ -74,6 +75,7 @@ class Vente
     public function setStatut(StatutVente $statut): static
     {
         $this->statut = $statut;
+
         return $this;
     }
 
@@ -85,6 +87,7 @@ class Vente
     public function setMontantTotal(string $montantTotal): static
     {
         $this->montantTotal = $montantTotal;
+
         return $this;
     }
 
@@ -96,6 +99,7 @@ class Vente
     public function setUser(User $user): static
     {
         $this->user = $user;
+
         return $this;
     }
 
@@ -119,11 +123,7 @@ class Vente
 
     public function retirerLigne(LigneVente $ligne): static
     {
-        if ($this->lignesVente->removeElement($ligne)) {
-            if ($ligne->getVente() === $this) {
-                $ligne->setVente(null);
-            }
-        }
+        $this->lignesVente->removeElement($ligne);
 
         return $this;
     }
@@ -131,17 +131,29 @@ class Vente
     public function ajouterArticle(ProduitConsommable $produit, int $qte): void
     {
         if ($qte <= 0) {
-            throw new \InvalidArgumentException('La quantité doit être supérieure à zéro.');
+            throw new \InvalidArgumentException(
+                'La quantité doit être supérieure à zéro.'
+            );
         }
 
         if (!$produit->isEstActif() || $produit->getStock() < $qte) {
-            throw new \InvalidArgumentException('Produit indisponible ou stock insuffisant.');
+            throw new \InvalidArgumentException(
+                'Produit indisponible ou stock insuffisant.'
+            );
+        }
+
+        $prix = $produit->getPrix();
+
+        if ($prix === null || (float) $prix < 0) {
+            throw new \InvalidArgumentException(
+                'Prix du produit invalide.'
+            );
         }
 
         $ligne = new LigneVente();
         $ligne->setProduit($produit);
         $ligne->setQuantite($qte);
-        $ligne->setPrixUnitaire($produit->getPrix());
+        $ligne->setPrixUnitaire($prix);
 
         $this->ajouterLigne($ligne);
         $this->calculerTotal();
@@ -180,11 +192,15 @@ class Vente
     public function valider(): void
     {
         if ($this->lignesVente->isEmpty()) {
-            throw new \LogicException('Une vente doit contenir au moins un article.');
+            throw new \LogicException(
+                'Une vente doit contenir au moins un article.'
+            );
         }
 
         if ($this->user === null) {
-            throw new \LogicException('Une vente doit être associée à un utilisateur.');
+            throw new \LogicException(
+                'Une vente doit être associée à un utilisateur.'
+            );
         }
 
         $this->calculerTotal();

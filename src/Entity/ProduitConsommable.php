@@ -4,6 +4,8 @@
 namespace App\Entity;
 
 use App\Repository\ProduitConsommableRepository;
+use Doctrine\Common\Collections\ArrayCollection;
+use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -37,6 +39,17 @@ class ProduitConsommable
 
     #[ORM\Column]
     private bool $estActif = true;
+
+    /**
+     * @var Collection<int, LigneVente>
+     */
+    #[ORM\OneToMany(mappedBy: 'produit', targetEntity: LigneVente::class)]
+    private Collection $lignesVente;
+
+    public function __construct()
+    {
+        $this->lignesVente = new ArrayCollection();
+    }
 
     public function getId(): ?int
     {
@@ -107,5 +120,13 @@ class ProduitConsommable
     {
         $this->estActif = $estActif;
         return $this;
+    }
+
+    /**
+     * @return Collection<int, LigneVente>
+     */
+    public function getLignesVente(): Collection
+    {
+        return $this->lignesVente;
     }
 }

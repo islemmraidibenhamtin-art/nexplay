@@ -93,7 +93,7 @@ class Vente
         return $this->user;
     }
 
-    public function setUser(?User $user): static
+    public function setUser(User $user): static
     {
         $this->user = $user;
         return $this;
@@ -181,6 +181,10 @@ class Vente
     {
         if ($this->lignesVente->isEmpty()) {
             throw new \LogicException('Une vente doit contenir au moins un article.');
+        }
+
+        if ($this->user === null) {
+            throw new \LogicException('Une vente doit être associée à un utilisateur.');
         }
 
         $this->calculerTotal();

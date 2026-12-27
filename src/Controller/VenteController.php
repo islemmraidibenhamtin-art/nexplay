@@ -37,10 +37,9 @@ class VenteController extends AbstractController
         ]);
     }
 
-    #[Route('/new', name: 'app_vente_new', methods: ['GET', 'POST'])]
-    public function new(
-        EntityManagerInterface $entityManager
-    ): Response {
+    #[Route('/new', name: 'app_vente_new', methods: ['POST'])]
+    public function new(EntityManagerInterface $entityManager): Response
+    {
         $user = $this->getUser();
 
         if (!$user instanceof User) {
@@ -109,11 +108,39 @@ class VenteController extends AbstractController
                     );
                 }
 
-                $vente->ajouterArticle(
-                    $produit,
-                    $ligne->getQuantite()
-                );
+                $quantite = $ligne->getQuantite();
 
+                if ($quantite <= 0) {
+                    throw new \InvalidArgumentException(
+                        'La quantité doit être supérieure à zéro.'
+                    );
+                }
+
+                $ligneExistante = null;
+
+                foreach ($vente->getLignesVente() as $existingLine) {
+                    if ($existingLine->getProduit() === $produit) {
+                        $ligneExistante = $existingLine;
+                        break;
+                    }
+                }
+
+                if ($ligneExistante !== null) {
+                    $nouvelleQuantite =
+                        $ligneExistante->getQuantite() + $quantite;
+
+                    if ($produit->getStock() < $nouvelleQuantite) {
+                        throw new \InvalidArgumentException(
+                            'Stock insuffisant pour ce produit.'
+                        );
+                    }
+
+                    $ligneExistante->setQuantite($nouvelleQuantite);
+                } else {
+                    $vente->ajouterArticle($produit, $quantite);
+                }
+
+                $vente->calculerTotal();
                 $entityManager->flush();
 
                 $this->addFlash('success', 'Article ajouté avec succès.');
@@ -208,15 +235,41 @@ class VenteController extends AbstractController
         }
 
         try {
+            $quantitesParProduit = [];
+
             foreach ($vente->getLignesVente() as $ligne) {
                 $produit = $ligne->getProduit();
 
+                if ($produit === null || !$produit->isEstActif()) {
+                    throw new \LogicException(
+                        'Un produit de cette vente est indisponible.'
+                    );
+                }
+
+                $produitId = $produit->getId();
+
+                if ($produitId === null) {
+                    throw new \LogicException(
+                        'Produit invalide.'
+                    );
+                }
+
+                $quantitesParProduit[$produitId] =
+                    ($quantitesParProduit[$produitId] ?? 0)
+                    + $ligne->getQuantite();
+            }
+
+            foreach ($vente->getLignesVente() as $ligne) {
+                $produit = $ligne->getProduit();
+                $produitId = $produit->getId();
+
                 if (
-                    !$produit->isEstActif()
-                    || $produit->getStock() < $ligne->getQuantite()
+                    $produit->getStock()
+                    < $quantitesParProduit[$produitId]
                 ) {
                     throw new \LogicException(
-                        'Stock insuffisant pour le produit : '.$produit->getNom()
+                        'Stock insuffisant pour le produit : '
+                        .$produit->getNom()
                     );
                 }
             }

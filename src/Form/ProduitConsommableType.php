@@ -7,14 +7,15 @@ use App\Entity\ProduitConsommable;
 use Symfony\Component\Form\AbstractType;
 use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\FileType;
+use Symfony\Component\Form\Extension\Core\Type\IntegerType;
 use Symfony\Component\Form\Extension\Core\Type\MoneyType;
-use Symfony\Component\Form\Extension\Core\Type\NumberType;
 use Symfony\Component\Form\Extension\Core\Type\SubmitType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 use Symfony\Component\Validator\Constraints\File;
+use Symfony\Component\Validator\Constraints\NotBlank;
 
 class ProduitConsommableType extends AbstractType
 {
@@ -23,19 +24,22 @@ class ProduitConsommableType extends AbstractType
         $builder
             ->add('nom', TextType::class, [
                 'label' => 'Nom du produit',
+                'constraints' => [
+                    new NotBlank(message: 'Le nom est obligatoire.'),
+                ],
             ])
             ->add('description', TextareaType::class, [
                 'label' => 'Description',
                 'required' => false,
             ])
             ->add('prix', MoneyType::class, [
-                'label' => 'Prix (DT)',
+                'label' => 'Prix (TND)',
                 'currency' => 'TND',
                 'scale' => 2,
             ])
-            ->add('stock', NumberType::class, [
+            ->add('stock', IntegerType::class, [
                 'label' => 'Quantité en stock',
-                'scale' => 0,
+                'attr' => ['min' => 0],
             ])
             ->add('photoFile', FileType::class, [
                 'label' => 'Photo du produit',

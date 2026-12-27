@@ -119,7 +119,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function eraseCredentials(): void
     {
-        // Aucun mot de passe en clair n'est stocké.
     }
 
     public function getNom(): ?string
@@ -184,17 +183,6 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         if (!$this->ventes->contains($vente)) {
             $this->ventes->add($vente);
             $vente->setUser($this);
-        }
-
-        return $this;
-    }
-
-    public function removeVente(Vente $vente): static
-    {
-        if ($this->ventes->removeElement($vente)) {
-            if ($vente->getUser() === $this) {
-                $vente->setUser(null);
-            }
         }
 
         return $this;

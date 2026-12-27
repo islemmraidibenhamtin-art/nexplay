@@ -1,4 +1,5 @@
 
+
 <?php
 
 namespace App\Controller;
@@ -38,8 +39,19 @@ class VenteController extends AbstractController
     }
 
     #[Route('/new', name: 'app_vente_new', methods: ['POST'])]
-    public function new(EntityManagerInterface $entityManager): Response
-    {
+    public function new(
+        Request $request,
+        EntityManagerInterface $entityManager
+    ): Response {
+        if (!$this->isCsrfTokenValid(
+            'new_vente',
+            $request->request->get('_token')
+        )) {
+            throw $this->createAccessDeniedException(
+                'Invalid CSRF token.'
+            );
+        }
+
         $user = $this->getUser();
 
         if (!$user instanceof User) {
@@ -249,9 +261,7 @@ class VenteController extends AbstractController
                 $produitId = $produit->getId();
 
                 if ($produitId === null) {
-                    throw new \LogicException(
-                        'Produit invalide.'
-                    );
+                    throw new \LogicException('Produit invalide.');
                 }
 
                 $quantitesParProduit[$produitId] =

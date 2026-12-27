@@ -7,9 +7,13 @@
 <div class="container mt-4">
     <h1>Mes ventes</h1>
 
-    <a href="{{ path('app_vente_new') }}" class="btn btn-primary mb-3">
-        Nouvelle vente
-    </a>
+    <form method="post" action="{{ path('app_vente_new') }}" class="mb-3">
+        <input type="hidden" name="_token" value="{{ csrf_token('new_vente') }}">
+
+        <button type="submit" class="btn btn-primary">
+            Nouvelle vente
+        </button>
+    </form>
 
     {% for message in app.flashes('success') %}
         <div class="alert alert-success">{{ message }}</div>
@@ -32,6 +36,7 @@
                     <th>Actions</th>
                 </tr>
             </thead>
+
             <tbody>
                 {% for vente in ventes %}
                     <tr>

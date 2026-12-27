@@ -36,6 +36,7 @@ class ReservationController extends AbstractController
 
         return $this->render('reservation/index.html.twig', [
             'reservations' => $reservations,
+            'isAdmin' => false,
         ]);
     }
 
@@ -66,39 +67,64 @@ class ReservationController extends AbstractController
                 $dateFin === null ||
                 $equipement === null
             ) {
-                $this->addFlash('danger', 'Veuillez remplir tous les champs obligatoires.');
+                $this->addFlash(
+                    'danger',
+                    'Veuillez remplir tous les champs obligatoires.'
+                );
 
                 return $this->render('reservation/new.html.twig', [
-                    'form' => $form,
+                    'form' => $form->createView(),
                 ]);
             }
 
             if ($dateDebut <= new \DateTimeImmutable()) {
-                $this->addFlash('danger', 'La date de début doit être dans le futur.');
+                $this->addFlash(
+                    'danger',
+                    'La date de début doit être dans le futur.'
+                );
 
                 return $this->render('reservation/new.html.twig', [
-                    'form' => $form,
+                    'form' => $form->createView(),
                 ]);
             }
 
             if ($dateFin <= $dateDebut) {
-                $this->addFlash('danger', 'La date de fin doit être après la date de début.');
+                $this->addFlash(
+                    'danger',
+                    'La date de fin doit être après la date de début.'
+                );
 
                 return $this->render('reservation/new.html.twig', [
-                    'form' => $form,
+                    'form' => $form->createView(),
                 ]);
             }
 
             if (!$equipement->estReservable()) {
-                $this->addFlash('danger', 'Cet équipement n’est pas disponible.');
+                $this->addFlash(
+                    'danger',
+                    'Cet équipement n’est pas disponible.'
+                );
 
-                return $this->redirectToRoute('app_reservation_new');
+                return $this->render('reservation/new.html.twig', [
+                    'form' => $form->createView(),
+                ]);
             }
 
-            if (!$repository->estDisponible($equipement, $dateDebut, $dateFin)) {
-                $this->addFlash('danger', 'Cet équipement est déjà réservé pendant cette période.');
+            if (
+                !$repository->estDisponible(
+                    $equipement,
+                    $dateDebut,
+                    $dateFin
+                )
+            ) {
+                $this->addFlash(
+                    'danger',
+                    'Cet équipement est déjà réservé pendant cette période.'
+                );
 
-                return $this->redirectToRoute('app_reservation_new');
+                return $this->render('reservation/new.html.twig', [
+                    'form' => $form->createView(),
+                ]);
             }
 
             $reservation->setUser($user);
@@ -107,17 +133,25 @@ class ReservationController extends AbstractController
             $entityManager->persist($reservation);
             $entityManager->flush();
 
-            $this->addFlash('success', 'Votre réservation a été envoyée avec succès.');
+            $this->addFlash(
+                'success',
+                'Votre réservation a été envoyée avec succès.'
+            );
 
             return $this->redirectToRoute('app_reservation_index');
         }
 
         return $this->render('reservation/new.html.twig', [
-            'form' => $form,
+            'form' => $form->createView(),
         ]);
     }
 
-    #[Route('/{id}', name: 'app_reservation_show', methods: ['GET'])]
+    #[Route(
+        '/{id}',
+        name: 'app_reservation_show',
+        methods: ['GET'],
+        requirements: ['id' => '\d+']
+    )]
     public function show(Reservation $reservation): Response
     {
         $this->checkReservationAccess($reservation);
@@ -127,7 +161,12 @@ class ReservationController extends AbstractController
         ]);
     }
 
-    #[Route('/{id}/cancel', name: 'app_reservation_cancel', methods: ['POST'])]
+    #[Route(
+        '/{id}/cancel',
+        name: 'app_reservation_cancel',
+        methods: ['POST'],
+        requirements: ['id' => '\d+']
+    )]
     public function cancel(
         Request $request,
         Reservation $reservation,
@@ -139,11 +178,16 @@ class ReservationController extends AbstractController
             'cancel'.$reservation->getId(),
             $request->request->get('_token')
         )) {
-            throw $this->createAccessDeniedException('Invalid CSRF token.');
+            throw $this->createAccessDeniedException(
+                'Invalid CSRF token.'
+            );
         }
 
         if ($reservation->getStatut() !== StatutReservation::EN_ATTENTE) {
-            $this->addFlash('danger', 'Seules les réservations en attente peuvent être annulées.');
+            $this->addFlash(
+                'danger',
+                'Seules les réservations en attente peuvent être annulées.'
+            );
         } else {
             $reservation->annuler();
             $entityManager->flush();
@@ -154,33 +198,11 @@ class ReservationController extends AbstractController
         return $this->redirectToRoute('app_reservation_index');
     }
 
-    #[Route('/{id}/confirm', name: 'app_reservation_confirm', methods: ['POST'])]
-    #[IsGranted('ROLE_ADMIN')]
-    public function confirm(
-        Request $request,
-        Reservation $reservation,
-        EntityManagerInterface $entityManager
-    ): Response {
-        if (!$this->isCsrfTokenValid(
-            'confirm'.$reservation->getId(),
-            $request->request->get('_token')
-        )) {
-            throw $this->createAccessDeniedException('Invalid CSRF token.');
-        }
-
-        if ($reservation->getStatut() !== StatutReservation::EN_ATTENTE) {
-            $this->addFlash('danger', 'Cette réservation ne peut pas être confirmée.');
-        } else {
-            $reservation->confirmer();
-            $entityManager->flush();
-
-            $this->addFlash('success', 'Réservation confirmée.');
-        }
-
-        return $this->redirectToRoute('app_reservation_admin_index');
-    }
-
-    #[Route('/admin/all', name: 'app_reservation_admin_index', methods: ['GET'])]
+    #[Route(
+        '/admin/all',
+        name: 'app_reservation_admin_index',
+        methods: ['GET']
+    )]
     #[IsGranted('ROLE_ADMIN')]
     public function adminIndex(
         ReservationRepository $repository
@@ -194,13 +216,51 @@ class ReservationController extends AbstractController
         ]);
     }
 
-    private function checkReservationAccess(Reservation $reservation): void
-    {
+    #[Route(
+        '/{id}/confirm',
+        name: 'app_reservation_confirm',
+        methods: ['POST'],
+        requirements: ['id' => '\d+']
+    )]
+    #[IsGranted('ROLE_ADMIN')]
+    public function confirm(
+        Request $request,
+        Reservation $reservation,
+        EntityManagerInterface $entityManager
+    ): Response {
+        if (!$this->isCsrfTokenValid(
+            'confirm'.$reservation->getId(),
+            $request->request->get('_token')
+        )) {
+            throw $this->createAccessDeniedException(
+                'Invalid CSRF token.'
+            );
+        }
+
+        if ($reservation->getStatut() !== StatutReservation::EN_ATTENTE) {
+            $this->addFlash(
+                'danger',
+                'Cette réservation ne peut pas être confirmée.'
+            );
+        } else {
+            $reservation->confirmer();
+            $entityManager->flush();
+
+            $this->addFlash('success', 'Réservation confirmée.');
+        }
+
+        return $this->redirectToRoute('app_reservation_admin_index');
+    }
+
+    private function checkReservationAccess(
+        Reservation $reservation
+    ): void {
         if (
-            $reservation->getUser() !== $this->getUser() &&
-            !$this->isGranted('ROLE_ADMIN')
+            $reservation->getUser() !== $this->getUser()
+            && !$this->isGranted('ROLE_ADMIN')
         ) {
             throw $this->createAccessDeniedException();
         }
     }
 }
+
